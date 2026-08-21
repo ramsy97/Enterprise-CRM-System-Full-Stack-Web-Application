@@ -1,6 +1,10 @@
 # Nexus CRM — Enterprise CRM System
 
-A production-ready enterprise CRM built to the functional spec in `../PRD.md`, with a UI following the "Kinetic Enterprise" design system (`../nexus_enterprise_crm/stitch_nexus_enterprise_crm/kinetic_enterprise/DESIGN.md`).
+[![CI](https://github.com/ramsy97/Enterprise-CRM-System-Full-Stack-Web-Application/actions/workflows/ci.yml/badge.svg)](https://github.com/ramsy97/Enterprise-CRM-System-Full-Stack-Web-Application/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![NestJS](https://img.shields.io/badge/backend-NestJS-e0234e) ![Next.js 15](https://img.shields.io/badge/frontend-Next.js%2015-black) ![PostgreSQL](https://img.shields.io/badge/db-PostgreSQL-4169e1) ![Prisma](https://img.shields.io/badge/orm-Prisma-2d3748)
+
+A production-ready enterprise CRM built to the functional spec in [`docs/PRD.md`](docs/PRD.md), with a UI following the "Kinetic Enterprise" design system ([`docs/DESIGN.md`](docs/DESIGN.md)).
 
 ## Stack
 
