@@ -1,0 +1,668 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum RoleName {
+  SUPER_ADMIN
+  SALES_MANAGER
+  SALES
+  MARKETING
+  CUSTOMER_SERVICE
+  MANAGEMENT
+}
+
+enum PermissionAction {
+  VIEW
+  CREATE
+  UPDATE
+  DELETE
+  APPROVE
+  EXPORT
+  ASSIGN
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+  CHURNED
+  PROSPECT
+}
+
+enum CustomerType {
+  ENTERPRISE
+  SMB
+  GOVERNMENT
+  STARTUP
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  UNQUALIFIED
+  CONVERTED
+}
+
+enum LeadScore {
+  COLD
+  WARM
+  HOT
+}
+
+enum OpportunityStage {
+  NEW
+  QUALIFICATION
+  NEEDS_ANALYSIS
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  TASK
+  FOLLOW_UP
+  NOTE
+}
+
+enum ActivityStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum QuotationStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SENT
+  ACCEPTED
+  EXPIRED
+  CANCELLED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TicketStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum SLAStatus {
+  ON_TRACK
+  AT_RISK
+  BREACHED
+  RESOLVED
+}
+
+enum CampaignStatus {
+  PLANNED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum CampaignType {
+  EMAIL
+  SOCIAL_MEDIA
+  EVENT
+  WEBINAR
+  ADVERTISEMENT
+  REFERRAL
+  CONTENT_MARKETING
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  APPROVE
+  REJECT
+  ASSIGN
+  LOGIN
+  LOGOUT
+  STATUS_CHANGE
+  CONVERT
+}
+
+enum NotificationType {
+  LEAD_ASSIGNMENT
+  NEW_LEAD
+  FOLLOW_UP_DUE
+  MEETING_REMINDER
+  QUOTATION_APPROVAL
+  QUOTATION_REJECTION
+  TICKET_ASSIGNMENT
+  SLA_WARNING
+  SLA_BREACH
+  TICKET_RESOLUTION
+  GENERAL
+}
+
+enum DepartmentName {
+  SALES
+  MARKETING
+  CUSTOMER_SERVICE
+  MANAGEMENT
+  ADMINISTRATION
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+model Role {
+  id          String       @id @default(uuid())
+  name        RoleName     @unique
+  description String?
+  permissions Permission[]
+  users       User[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Permission {
+  id        String         @id @default(uuid())
+  module    String
+  action    PermissionAction
+  roles     Role[]
+  createdAt DateTime       @default(now())
+
+  @@unique([module, action])
+}
+
+model Department {
+  id          String @id @default(uuid())
+  name        String @unique
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  password      String
+  firstName     String
+  lastName      String
+  phone         String?
+  avatar        String?
+  role          Role      @relation(fields: [roleId], references: [id])
+  roleId        String
+  department    Department? @relation(fields: [departmentId], references: [id])
+  departmentId  String?
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
+  deletedAt     DateTime?
+  refreshTokens RefreshToken[]
+  ownedCustomers     Customer[]
+  assignedLeads       Lead[]
+  assignedActivities Activity[]
+  assignedTickets    Ticket[]
+  createdOpportunities Opportunity[]
+  createdQuotations   Quotation[]
+  approvedApprovals   QuotationApproval[]
+  stageChanges        OpportunityStageHistory[]
+  ticketComments      TicketComment[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([email])
+  @@index([roleId])
+  @@index([departmentId])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Customer {
+  id            String          @id @default(uuid())
+  customerCode  String          @unique
+  companyName   String
+  customerType  CustomerType    @default(ENTERPRISE)
+  industry      String?
+  address       String?
+  city          String?
+  province      String?
+  postalCode    String?
+  country       String          @default("Indonesia")
+  phone         String?
+  email         String?
+  website       String?
+  taxId         String?
+  notes         String?
+  status        CustomerStatus  @default(ACTIVE)
+  revenue       Float           @default(0)
+  owner         User?           @relation(fields: [ownerId], references: [id])
+  ownerId       String?
+  contacts      Contact[]
+  opportunities Opportunity[]
+  quotations    Quotation[]
+  activities    Activity[]
+  tickets       Ticket[]
+  timelineItems TimelineItem[]
+  convertedLeads Lead[]       @relation("LeadConvertedCustomer")
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  deletedAt     DateTime?
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([customerCode])
+}
+
+model Contact {
+  id            String         @id @default(uuid())
+  firstName     String
+  lastName      String
+  email         String?
+  phone         String?
+  mobile        String?
+  position      String?
+  department    String?
+  isPrimary     Boolean        @default(false)
+  customer      Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId    String
+  opportunities Opportunity[]
+  quotations    Quotation[]
+  tickets       Ticket[]
+  convertedLeads Lead[]       @relation("LeadConvertedContact")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([customerId])
+  @@index([email])
+}
+
+model LeadSource {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  leads       Lead[]
+  createdAt   DateTime @default(now())
+}
+
+model Campaign {
+  id          String         @id @default(uuid())
+  name        String
+  type        CampaignType
+  description String?
+  budget      Float?
+  startDate   DateTime?
+  endDate     DateTime?
+  target      Int?
+  status      CampaignStatus @default(PLANNED)
+  leads       Lead[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status])
+}
+
+model Lead {
+  id            String       @id @default(uuid())
+  leadCode      String       @unique
+  firstName     String
+  lastName      String?
+  company       String?
+  email         String?
+  phone         String?
+  industry      String?
+  position      String?
+  source        LeadSource?  @relation(fields: [sourceId], references: [id])
+  sourceId      String?
+  campaign      Campaign?    @relation(fields: [campaignId], references: [id])
+  campaignId    String?
+  owner         User?        @relation(fields: [ownerId], references: [id])
+  ownerId       String?
+  score         Int           @default(0)
+  scoreCategory LeadScore     @default(COLD)
+  status        LeadStatus    @default(NEW)
+  notes         String?
+  convertedAt   DateTime?
+  convertedCustomerId String?
+  convertedContactId String?
+  convertedOpportunityId String?
+  convertedCustomer Customer?  @relation("LeadConvertedCustomer", fields: [convertedCustomerId], references: [id])
+  convertedContact  Contact?   @relation("LeadConvertedContact", fields: [convertedContactId], references: [id])
+  convertedOpportunity Opportunity? @relation("LeadConvertedOpportunity", fields: [convertedOpportunityId], references: [id])
+  activities    Activity[]
+  timelineItems TimelineItem[]
+  opportunities Opportunity[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  deletedAt     DateTime?
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([sourceId])
+  @@index([campaignId])
+  @@index([leadCode])
+}
+
+model Opportunity {
+  id              String           @id @default(uuid())
+  opportunityCode String           @unique
+  name            String
+  customer        Customer?        @relation(fields: [customerId], references: [id])
+  customerId      String?
+  contact         Contact?         @relation(fields: [contactId], references: [id])
+  contactId       String?
+  owner           User?            @relation(fields: [ownerId], references: [id])
+  ownerId         String?
+  amount          Float            @default(0)
+  probability     Int              @default(0)
+  expectedCloseDate DateTime?
+  stage           OpportunityStage @default(NEW)
+  source          String?
+  notes           String?
+  lossReason      String?
+  wonAt           DateTime?
+  lostAt          DateTime?
+  leadId          String?
+  lead            Lead?            @relation(fields: [leadId], references: [id])
+  activities      Activity[]
+  quotations      Quotation[]
+  timelineItems   TimelineItem[]
+  stageHistory    OpportunityStageHistory[]
+  convertedFromLeads Lead[]       @relation("LeadConvertedOpportunity")
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+
+  @@index([ownerId])
+  @@index([customerId])
+  @@index([stage])
+  @@index([opportunityCode])
+}
+
+model OpportunityStageHistory {
+  id              String        @id @default(uuid())
+  opportunity     Opportunity   @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  opportunityId   String
+  fromStage       OpportunityStage?
+  toStage         OpportunityStage
+  changedBy       User?         @relation(fields: [changedById], references: [id])
+  changedById     String?
+  notes           String?
+  createdAt       DateTime      @default(now())
+
+  @@index([opportunityId])
+}
+
+model Product {
+  id          String          @id @default(uuid())
+  productCode String          @unique
+  name        String
+  category    String?
+  description String?
+  unit        String          @default("Unit")
+  price       Float
+  taxRate     Float           @default(11)
+  isActive    Boolean         @default(true)
+  quotationItems QuotationItem[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([productCode])
+}
+
+model Quotation {
+  id               String           @id @default(uuid())
+  quotationNumber  String           @unique
+  customer         Customer?        @relation(fields: [customerId], references: [id])
+  customerId       String?
+  contact          Contact?         @relation(fields: [contactId], references: [id])
+  contactId        String?
+  opportunity      Opportunity?     @relation(fields: [opportunityId], references: [id])
+  opportunityId    String?
+  owner            User?            @relation(fields: [ownerId], references: [id])
+  ownerId          String?
+  status           QuotationStatus  @default(DRAFT)
+  subtotal         Float            @default(0)
+  taxAmount        Float            @default(0)
+  discountPercent  Float            @default(0)
+  discountAmount   Float            @default(0)
+  grandTotal       Float            @default(0)
+  validUntil       DateTime?
+  paymentTerms     String?
+  notes            String?
+  items            QuotationItem[]
+  approvals        QuotationApproval[]
+  timelineItems    TimelineItem[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([customerId])
+  @@index([opportunityId])
+  @@index([ownerId])
+  @@index([status])
+  @@index([quotationNumber])
+}
+
+model QuotationItem {
+  id            String      @id @default(uuid())
+  quotation     Quotation   @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  quotationId   String
+  product       Product     @relation(fields: [productId], references: [id])
+  productId     String
+  description   String?
+  quantity      Int         @default(1)
+  unitPrice     Float
+  taxRate       Float       @default(11)
+  taxAmount     Float       @default(0)
+  discountPercent Float     @default(0)
+  discountAmount Float      @default(0)
+  subtotal      Float
+  total         Float
+  createdAt     DateTime    @default(now())
+
+  @@index([quotationId])
+  @@index([productId])
+}
+
+model QuotationApproval {
+  id              String         @id @default(uuid())
+  quotation       Quotation      @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  quotationId     String
+  approver        User?          @relation(fields: [approverId], references: [id])
+  approverId      String?
+  status          ApprovalStatus @default(PENDING)
+  comments        String?
+  approvedAt      DateTime?
+  rejectedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([quotationId])
+  @@index([approverId])
+  @@index([status])
+}
+
+model Activity {
+  id            String         @id @default(uuid())
+  type          ActivityType
+  subject       String
+  description   String?
+  status        ActivityStatus @default(PENDING)
+  priority      TicketPriority @default(MEDIUM)
+  dueDate       DateTime?
+  completedAt   DateTime?
+  customer      Customer?      @relation(fields: [customerId], references: [id])
+  customerId    String?
+  lead          Lead?          @relation(fields: [leadId], references: [id])
+  leadId        String?
+  opportunity   Opportunity?   @relation(fields: [opportunityId], references: [id])
+  opportunityId String?
+  ticket        Ticket?        @relation(fields: [ticketId], references: [id])
+  ticketId      String?
+  assignedTo    User?          @relation(fields: [assignedToId], references: [id])
+  assignedToId  String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([customerId])
+  @@index([leadId])
+  @@index([opportunityId])
+  @@index([assignedToId])
+  @@index([type])
+  @@index([status])
+}
+
+model Ticket {
+  id            String         @id @default(uuid())
+  ticketNumber  String         @unique
+  subject       String
+  description   String?
+  category      String?
+  priority      TicketPriority @default(MEDIUM)
+  status        TicketStatus   @default(OPEN)
+  customer      Customer?      @relation(fields: [customerId], references: [id])
+  customerId    String?
+  contact       Contact?       @relation(fields: [contactId], references: [id])
+  contactId     String?
+  assignedTo    User?          @relation(fields: [assignedToId], references: [id])
+  assignedToId  String?
+  slaDeadline   DateTime?
+  slaStatus     SLAStatus      @default(ON_TRACK)
+  resolvedAt    DateTime?
+  closedAt      DateTime?
+  resolution    String?
+  comments      TicketComment[]
+  activities    Activity[]
+  timelineItems TimelineItem[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([customerId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([priority])
+  @@index([ticketNumber])
+}
+
+model TicketComment {
+  id        String   @id @default(uuid())
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  ticketId  String
+  content   String
+  author    User?    @relation(fields: [authorId], references: [id])
+  authorId  String?
+  isInternal Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([ticketId])
+}
+
+model TimelineItem {
+  id          String   @id @default(uuid())
+  type        String
+  title       String
+  description String?
+  module      String
+  recordId    String?
+  customer    Customer? @relation(fields: [customerId], references: [id])
+  customerId  String?
+  lead        Lead?    @relation(fields: [leadId], references: [id])
+  leadId      String?
+  opportunity Opportunity? @relation(fields: [opportunityId], references: [id])
+  opportunityId String?
+  quotation   Quotation? @relation(fields: [quotationId], references: [id])
+  quotationId String?
+  ticket      Ticket?  @relation(fields: [ticketId], references: [id])
+  ticketId    String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([customerId])
+  @@index([leadId])
+  @@index([opportunityId])
+  @@index([quotationId])
+  @@index([ticketId])
+  @@index([module])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  type      NotificationType
+  title     String
+  message   String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  isRead    Boolean          @default(false)
+  link      String?
+  metadata  Json?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String      @id @default(uuid())
+  user       User?       @relation(fields: [userId], references: [id])
+  userId     String?
+  action     AuditAction
+  module     String
+  recordId   String?
+  recordLabel String?
+  oldData    Json?
+  newData    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime    @default(now())
+
+  @@index([userId])
+  @@index([module])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+}

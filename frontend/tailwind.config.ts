@@ -1,0 +1,68 @@
+import type { Config } from 'tailwindcss';
+
+const config: Config = {
+  content: ['./src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        primary: '#3525cd',
+        'primary-container': '#4f46e5',
+        'on-primary': '#ffffff',
+        'on-primary-container': '#dad7ff',
+        'primary-fixed': '#e2dfff',
+        secondary: '#6b38d4',
+        'secondary-container': '#8455ef',
+        tertiary: '#a44100',
+        error: '#ba1a1a',
+        'error-container': '#ffdad6',
+        surface: '#f8f9ff',
+        background: '#f8f9ff',
+        'on-background': '#0b1c30',
+        'on-surface': '#0b1c30',
+        'on-surface-variant': '#464555',
+        'surface-container-lowest': '#ffffff',
+        'surface-container-low': '#eff4ff',
+        'surface-container': '#e5eeff',
+        'surface-container-high': '#dce9ff',
+        'surface-container-highest': '#d3e4fe',
+        outline: '#777587',
+        'outline-variant': '#c7c4d8',
+        'inverse-surface': '#213145',
+        success: '#15803d',
+        'success-bg': '#dcfce7',
+        warning: '#b45309',
+        'warning-bg': '#fef3c7',
+        'info-bg': '#dbeafe',
+        info: '#1d4ed8',
+      },
+      borderRadius: {
+        DEFAULT: '0.25rem',
+        lg: '0.5rem',
+        xl: '0.75rem',
+      },
+      spacing: {
+        'stack-compact': '4px',
+        'stack-default': '12px',
+        'stack-loose': '24px',
+        'container-margin': '24px',
+        gutter: '16px',
+        'sidebar-expanded': '240px',
+      },
+      fontSize: {
+        'page-title': ['30px', { lineHeight: '38px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'section-header': ['20px', { lineHeight: '28px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        label: ['12px', { lineHeight: '16px', letterSpacing: '0.05em', fontWeight: '600' }],
+        caption: ['11px', { lineHeight: '14px', fontWeight: '400' }],
+        tabular: ['13px', { lineHeight: '18px', fontWeight: '500' }],
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+      },
+    },
+  },
+  plugins: [],
+};
+export default config;
